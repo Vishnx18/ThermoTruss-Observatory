@@ -1,0 +1,405 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ThermoTruss Observatory</title><style>*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#163247;font:15px/1.5 system-ui,sans-serif}header{background:#10293b;color:white;padding:17px 5%;display:flex;align-items:center;gap:18px;flex-wrap:wrap}b{font-size:19px}small{font:600 12px monospace;letter-spacing:1.4px;color:#00756c}header small,.scene small{color:#77ddce}button,select{border:1px solid #bacad3;border-radius:7px;background:white;color:inherit;padding:10px;font:inherit}button{margin-left:auto;background:#8ce8da;color:#10293b;border:none;font-weight:650;cursor:pointer}
+main{width:min(1120px,93%);margin:30px auto}h1,h2{letter-spacing:-.04em;margin:7px 0;line-height:1.18}h1{font-size:clamp(28px,4vw,43px)}h2{font-size:21px}p,footer{color:#496273;margin:10px 0 18px}section,.grid{display:grid;gap:16px}section,article{background:white;border-radius:14px;padding:22px;border:1px solid #dbe3e9}section{grid-template-columns:repeat(4,1fr)}label{font-weight:600}input,select{width:100%;display:block;margin-top:8px}input{height:30px;accent-color:#00756c}output{float:right;color:#00756c;font-variant-numeric:tabular-nums}
+#message{margin:15px 0;padding:13px 18px;font-weight:600;border-radius:8px;background:#d1eee7;color:#06554f}#message.warn{color:#843807;background:#ffe8cb}.grid{grid-template-columns:1.65fr 1fr;margin-bottom:16px}.scene{background:#10293b;color:#fff}.legend{color:#62efcc;display:flex;gap:16px;flex-wrap:wrap}.legend span:nth-child(2){color:#ffab68}.legend span:last-child{color:#bbccda}svg{width:100%}#chart{margin:26px 0}#chart strong{float:right}i{display:block;background:#e6eef3;margin:7px 0 16px;border-radius:5px}i div{height:11px;background:#008775;border-radius:5px}i:last-child div{background:#5376a5}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:8px;text-align:right;border-bottom:1px solid #deeaee}th{background:#eef4f7}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}article,label{min-width:0}footer{font-size:13px;margin:20px 0}
+@media(max-width:850px){section{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}header small{display:none}}@media(max-width:540px){section{grid-template-columns:1fr}header{gap:5px;padding:12px 3%}b{font-size:16px}button{font-size:12px}article{padding:14px}td,th{padding:5px;font-size:12px}.legend{font-size:12px;gap:10px}main{margin-top:16px}}
+#compare{margin-top:12px;font-variant-numeric:tabular-nums}#compare div{display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #e0e9eb}
+.key{color:#007469;font-size:13px}.key span{color:#855643}.scene svg{margin:18px 0}.scene h2{font-variant-numeric:tabular-nums}#plot{max-height:230px}
+#strip{position:relative;height:18px;background:#e0eaf1;border-radius:5px}#strip span{position:absolute;height:100%;background:#c56526}#strip b{position:absolute;top:-4px;bottom:-4px;width:3px;background:#10293b}.ticks{display:flex;justify-content:space-between;font:13px monospace;margin-top:6px}#replay{margin-top:18px}#intervals{margin-top:10px;line-height:1.9;font-variant-numeric:tabular-nums}#intervals strong{display:inline-block;min-width:70px}#plot{max-height:none}
+#chart i{position:relative}#chart i:after{content:"";position:absolute;left:var(--limit);top:-4px;bottom:-4px;border-left:2px solid #b94700}tr.focus{background:#e0f5ef}tr.fail td:last-child{color:#9f3c03}#plot svg{display:block}#chart{margin:16px 0}#compare{font-size:14px}
+.path{display:flex;gap:5px}.path span{background:#e9eff3;padding:5px 0;flex:1;text-align:center;font:bold 15px monospace;border-radius:4px}.path .hot{background:#087568;color:white}article p{margin:11px 0 7px}#apply{margin:14px 0 0}button:disabled{opacity:.45;cursor:default}#plot svg{display:block;margin:12px 0}.scene{display:flex;flex-direction:column;justify-content:center}
+</style>
+<header><b>ThermoTruss Observatory</b><small>STRUCTURAL MECHANICS / 011</small><button id="save">Export JSON</button></header>
+<main><small>DECEMBER FLAGSHIP &nbsp; / &nbsp; THERMAL TELEMETRY</small><h1>Can an outage hide peak compression?</h1>
+<p>Eight impacts heat leg A of a four-bar support. Choose four readings to estimate its peak compression across 7,560 simulated cases.</p>
+<section>
+<label>Outage slots <output id="count"></output><input id="width" type="range" min="1" max="12" value="4"></label>
+<label>Area of A<select id="areaRatio"><option value="1">200 mm²</option><option value=".5">100 mm²</option><option value="2">400 mm²</option></select></label>
+<label>Apex height<select id="height"><option value="1">1 m</option><option value=".5">0.5 m</option><option value="2">2 m</option></select></label>
+<label>Worst case for<select id="mode"><option value="optimal">Outage planner</option><option value="uniform">Uniform timing</option><option value="legacy">Day 010 plan</option></select></label>
+</section><div role="status" id="message">Computing schedules…</div>
+<div class="grid"><article class="scene"><small>LEG A · COMPRESSION MAGNITUDE / MPa</small><h2 id="peak"></h2><div id="plot"></div>
+<div class="legend"><span>● Kept estimate</span><span>● Lost</span><span>– – Model peak</span></div></article>
+<article><small>WORST UNDERESTIMATE</small><h2>Stress missed</h2><div id="chart"></div><small>SAMPLE TIMES AFTER LAST IMPACT · S</small><div class="path" id="path"></div><p id="details"></p></article></div>
+<div class="grid"><article><small>3D SUPPORT · UNDEFORMED PROJECTION</small><div id="rig"></div></article>
+<article><small>AT THE WITNESS CORE PEAK</small><div id="members"></div><p id="order"></p></article></div>
+<footer>10 kN downward · 0.4 s grid · Negative stress indicates compression · Synthetic thermal network · AI-assisted study, no design certification</footer></main>
+<script type="module">const defaults={"speeds":[0.7,3,1,2.5,0.9,2.9,1.2,2.2],"width":4,"load":10000,"areaRatio":1,"height":1};
+/** @typedef {{nodes:number[][],bars:number[][],materials:{E:number,area:number,yield:number}[],fixed:number[][],loads:number[][]}} Model */
+const check = (condition, message) => {
+  if (!condition) throw new RangeError(message);
+};
+const finite = Number.isFinite;
+const indexIn = (i, n) => Number.isInteger(i) && i >= 0 && i < n;
+const vector = n => new Float64Array(n);
+const norm = a => Math.hypot(...a);
+const dot = (a,b) => a.reduce((s,x,i) => s + x*b[i], 0);
+
+function validate(m) {
+  for (const [key,min,max] of [
+    ['nodes',2,1000], ['bars',1,8000], ['materials',1,8000],
+    ['loads',0,8000], ['fixed',0,3000]
+  ]) {
+    const list = m?.[key];
+    check(Array.isArray(list) && list.length>=min && list.length<=max,
+          key+' requires '+min+' to '+max+' entries');
+  }
+  const id = i => indexIn(i,m.nodes.length);
+  const tuple = (a,n) => Array.isArray(a) && a.length===n && a.every(finite);
+  m.nodes.forEach((a,i) => check(tuple(a,3) && a.every(x=>Math.abs(x)<=1e8),'Invalid XYZ at node '+i));
+  m.materials.forEach((a,i) => check(a && [a.E,a.area,a.yield].every(v =>
+    finite(v) && v>=1e-16 && v<=1e16),'Invalid E, area or yield at material '+i));
+  m.fixed.forEach(a=>check(tuple(a,2) && id(a[0]) && indexIn(a[1],3),'Invalid restraint [node,axis]'));
+  m.loads.forEach(a=>check(tuple(a,4) && id(a[0]) && a.every(x=>Math.abs(x)<=1e18),'Invalid load [node,Fx,Fy,Fz]'));
+  m.bars.forEach((a,i)=>check(tuple(a,3) && id(a[0]) && id(a[1]) &&
+    indexIn(a[2],m.materials.length),'Invalid connectivity at member '+i));
+}
+
+/** Rank-one representation of T^T k_local T. */
+function element(m,[i,j,t]) {
+  const delta = m.nodes[j].map((x,k)=>x-m.nodes[i][k]);
+  const length = norm(delta);
+  check(length>1e-10,'Zero or very short member '+i+'–'+j);
+  const n = delta.map(v=>v/length);
+  const mat = m.materials[t];
+  return {length,mat, k:mat.E*mat.area/length,
+    b:[...n.map(v=>-v),...n], dof:[3*i,3*i+1,3*i+2,3*j,3*j+1,3*j+2]};
+}
+
+/** @param {Model} m */
+function assemble(m) {
+  validate(m);
+  const size = 3*m.nodes.length;
+  const K = Array.from({length:size},()=>new Map());
+  const F = vector(size);
+  for (const [i,...f] of m.loads) f.forEach((v,k)=>F[3*i+k]+=v);
+  const locked = new Set(m.fixed.map(([i,k])=>3*i+k));
+  const free = K.map((_,i)=>i).filter(i=>!locked.has(i));
+  const elements = m.bars.map(bar=>element(m,bar));
+  for (const {k,b,dof} of elements) {
+    for (let a=0;a<6;a++) for (let c=a;c<6;c++) {
+      const i=dof[a], j=dof[c], v=k*b[a]*b[c];
+      if (!v) continue;
+      const sum=(K[i].get(j)??0)+v;
+      K[i].set(j,sum);
+      if (i!==j) K[j].set(i,sum);
+    }
+  }
+  return {K,F,free,elements};
+}
+
+// Symmetric diagonal equilibration followed by sparse LDLᵀ elimination.
+// Each map stores the active upper row, then the corresponding column of L.
+function factorSolve(system) {
+  return factorize(system)(system.F);
+}
+
+function factorize({K,free}) {
+  const idx = new Map(free.map((v,i)=>[v,i]));
+  const singular = i=>'Singular or nearly singular model near node '+
+    Math.floor(free[i]/3)+' axis '+'XYZ'[free[i]%3]+'. Check bracing and restraints.';
+  const d = free.map((v,i)=>{
+    const a=K[v].get(v);
+    check(a>0,singular(i));
+    return Math.sqrt(a);
+  });
+  const A = free.map((v,i)=>{
+    const row=new Map();
+    for (const [w,val] of K[v]) {
+      const j=idx.get(w);
+      if (j>=i && val) row.set(j,val/d[i]/d[j]);
+    }
+    return row;
+  });
+  const pivots=vector(free.length);
+  let minPivot=1, fill=0, work=0;
+  for (let i=0;i<A.length;i++) {
+    const row=A[i], p=row.get(i);
+    check(p>1e-12 && finite(p),singular(i));
+    minPivot=Math.min(minPivot,p);
+    row.delete(i);
+    fill+=row.size;
+    work+=row.size**2;
+    check(work<=4e7,'Excessive factor fill. Reorder nodes or use a smaller model.');
+    for (const [j,a] of row) {
+      const l=a/p;
+
+      for (const [k,b] of row) if (k>=j) A[j].set(k,(A[j].get(k)??0)-l*b);
+    }
+    pivots[i]=p;
+    for (const [j,a] of row) row.set(j,a/p);
+  }
+  return function substitute(F) {
+    check(F?.length===K.length && F.every(finite),'Invalid right-hand side');
+    const y=free.map((v,i)=>F[v]/d[i]);
+    for (let i=0;i<A.length;i++) {
+      for (const [j,l] of A[i]) y[j]-=l*y[i];
+      y[i]/=pivots[i];
+    }
+    const u=vector(F.length);
+    for (let i=A.length-1;i>=0;i--) {
+      for (const [j,l] of A[i]) y[i]-=l*y[j];
+      u[free[i]]=y[i]/d[i];
+    }
+    return {u,minPivot:free.length?minPivot:null,fill};
+  };
+}
+
+const triples = a=>Array.from({length:a.length/3},(_,i)=>Array.from(a.slice(3*i,3*i+3)));
+/** @param {Model} model @param {number} scale */
+function solve(model, scale=1) {
+  check(finite(scale) && Math.abs(scale)<=1e6,'Invalid load multiplier');
+  const system=assemble(model);
+  const {K,F,free,elements}=system;
+  F.forEach((x,i)=>F[i]=x*scale);
+  const {u,minPivot,fill}=factorSolve(system);
+  const r=vector(F.length);
+  K.forEach((row,i)=>{
+    r[i]=-F[i];
+    for (const [j,v] of row) r[i]+=v*u[j];
+  });
+  const residual=norm(free.map(i=>r[i]));
+  check(finite(residual) && residual<=1e-7*Math.max(norm(F),1e-12),
+    'Large residual. Check conditioning, geometry and units.');
+  free.forEach(i=>r[i]=0);
+  const members=elements.map(({b,dof,length,mat})=>{
+    const strain=dot(b,dof.map(i=>u[i]))/length;
+    const stress=mat.E*strain;
+    const force=stress*mat.area;
+    const fos=stress===0?null:mat.yield/Math.abs(stress);
+    check([strain,stress,force,fos??0].every(finite),'Numerical range exceeded');
+    return {length,strain,stress,force,fos};
+  });
+  const balance=[0,0,0], moment=[0,0,0];
+  model.nodes.forEach((x,i)=>{
+    const f=x.map((_,k)=>F[3*i+k]+r[3*i+k]);
+    for (let k=0;k<3;k++) {
+      const a=(k+1)%3,b=(k+2)%3;
+      balance[k]+=f[k];
+      moment[k]+=x[a]*f[b]-x[b]*f[a];
+    }
+  });
+  const displacement=triples(u), reaction=triples(r);
+  const energy=dot(u,F)/2;
+  check([...r,...u,...balance,...moment,energy].every(finite),'Nonfinite result');
+  return {displacement,reaction,applied:triples(F),members,energy,balance,moment,residual,
+    freeDOF:free.length,minPivot,fill,nnz:K.reduce((n,row)=>n+row.size,0)};
+}
+
+function csv(result) {
+  const rows=[['member','length_m','strain','stress_Pa','axial_N','yield_ratio']];
+  result.members.forEach(({length,strain,stress,force,fos},i)=>rows.push([i,length,strain,stress,force,fos]));
+  return rows.map(a=>a.join(',')).join('\r\n')+'\r\n';
+}
+function nodeCSV(result) {
+  const rows=[['node','ux_m','uy_m','uz_m','Rx_N','Ry_N','Rz_N','Fx_N','Fy_N','Fz_N']];
+  result.displacement.forEach((u,i)=>rows.push([i,...u,...result.reaction[i],...result.applied[i]]));
+  return rows.map(a=>a.join(',')).join('\r\n')+'\r\n';
+}
+
+// Temperatures are excess over ambient. Cs=1, Cc=3 J/K and H=0.4 W/K.
+function kernel(G){
+  const f=G/3, a=G+0.4;
+  const delta=Math.hypot(a-f,2*Math.sqrt(G*f));
+  const fast=(a+f+delta)/2, slow=0.4*f/fast;
+  function modes({s,c}){
+    const A=(f*(s-c)+fast*c)/delta;
+    return [A,c-A];
+  }
+  function flow(state,t){
+    if(t===0)return state;
+    const [A,B]=modes(state);
+    const x=A*Math.exp(-slow*t), y=B*Math.exp(-fast*t);
+    return {s:(1-slow/f)*x+(1-fast/f)*y,c:x+y};
+  }
+  function peak(state,end){
+    const [A]=modes(state);
+    const t=state.s<=state.c?0:Math.min(end,Math.log1p(f*(state.s-state.c)/(slow*A))/delta);
+    return {t,value:flow(state,t).c};
+  }
+  return {flow,peak,modes,slow,fast};
+}
+
+const model=kernel(.6);
+function advance(z,t,tau){
+  const [a,b]=model.modes(z), k=1/tau, e=Math.exp(-k*t);
+  const response=r=>Math.abs(k-r)<1e-10?k*t*e:
+    k*Math.exp(-r*t)*(-Math.expm1(-(k-r)*t))/(k-r);
+  return {...model.flow(z,t),y:z.y*e+a*response(model.slow)+b*response(model.fast)};
+}
+
+function scenarios({heat,before,gap,lags,slots,step}){
+  const valid=(v,l,h)=>Number.isFinite(v)&&v>=l&&v<=h;
+  if(!Array.isArray(heat)||!valid(heat.length,1,8)||![...heat].every(x=>valid(x,0,100))||
+    !Array.isArray(lags)||!valid(lags.length,1,3)||![...lags].every(x=>valid(x,.1,5))||
+    !valid(gap,.1,3)||!Number.isInteger(slots)||!valid(slots,2,24)||!valid(step,.1,1)||!Array.isArray(before))
+    throw new RangeError('Invalid heat, timing, lag or constraints');
+  const need=heat.map(()=>0);
+  for(const pair of before){
+    if(!Array.isArray(pair)||pair.length!==2||![...pair].every(i=>Number.isInteger(i)&&valid(i,0,heat.length-1)))
+      throw new RangeError('Invalid edge');
+    need[pair[1]]|=1<<pair[0];
+  }
+  const rows=[];
+  function visit(order,mask,state,peak,tau){
+    for(let i=0;i<heat.length;i++){
+      if((mask&(1<<i))||(need[i]&~mask))continue;
+      const post={...state,s:state.s+heat[i]},path=[...order,i];
+      const last=path.length===heat.length;
+      const p=model.peak(post,last?Infinity:gap);
+      const winner=p.value>peak.value?{value:p.value,time:order.length*gap+p.t}:peak;
+      if(!last)visit(path,mask|(1<<i),advance(post,gap,tau),winner,tau);
+      else{
+        const readings=Array.from({length:slots},(_,j)=>advance(post,j*step,tau).y);
+        rows.push({order:path,tau,peak:winner,readings});
+      }
+    }
+  }
+  for(const tau of lags)visit([],0,{s:0,c:0,y:0},{value:0,time:0},tau);
+  if(!rows.length)throw new RangeError('Cyclic precedence');
+  return rows;
+}
+
+// SI units. Indices start at 0. The supplied order must be a legal baseline.
+function bounded(value,lo,hi) {
+  if(!Number.isFinite(value)||value<lo||value>hi)throw new RangeError('Expected number in ['+lo+', '+hi+']');
+}
+// I(x) = x - ln(1+x); avoid subtracting nearly equal numbers near zero.
+function primitive(x) {
+  if(Math.abs(x)>.01)return x-Math.log1p(x);
+  let y=0;
+  for(let k=12;k>=2;k--)y=1/k-x*y;
+  return x*x*y;
+}
+function pulse(speed,mass,alpha) {
+  bounded(speed,.1,5);bounded(mass,.1,50);bounded(alpha,0,1);
+  const a=alpha*speed;
+  if(a===0)return {speed,restitution:1,heat:0};
+  if(a<1e-6){
+    const loss=2*a/3-4*a*a/9;
+    return {speed,restitution:1-loss,heat:mass*speed*speed*loss*(2-loss)/2};
+  }
+  const target=primitive(a);
+  let lo=0,hi=Math.min(1,a);
+  for(let i=0;i<60;i++){
+    const mid=(lo+hi)/2;
+    if(primitive(-mid)<target)lo=mid;else hi=mid;
+  }
+  const e=(lo+hi)/(2*a);
+  return {speed,restitution:e,heat:mass*speed*speed*(1-e)*(1+e)/2};
+}
+
+
+
+
+
+function rig({height,load,areaRatio}){
+  const base=[0,1,2,3], E=200e9,alpha=12e-6;
+  const mesh={nodes:[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[0,0,height]],
+    bars:base.map(i=>[i,4,i===0?1:0]),fixed:base.flatMap(i=>[0,1,2].map(j=>[i,j])),
+    materials:[1,areaRatio].map(x=>({E,area:x*.0002,yield:250e6})),loads:[[4,0,0,-load]]};
+  const cold=solve(mesh),{mat,b}=element(mesh,mesh.bars[0]);
+  const unit=solve({...mesh,loads:[0,4].map((id,i)=>[id,...b.slice(3*i,3*i+3).map(x=>x*E*mat.area*alpha)])});
+  return {mesh,coldMPa:cold.members.map(x=>x.stress/1e6),
+    perK:unit.members.map((x,i)=>(x.stress-(i===0?E*alpha:0))/1e6),
+    apex:cold.displacement[4],apexPerK:unit.displacement[4],
+    residualN:Math.max(unit.residual,cold.residual)};
+}
+
+// Each prefix contains the slots with largest deficits in one scenario.
+// Superset maxima then answer every nonempty survivor query.
+function envelope(rows,m){
+  const size=1<<m, cost=new Float64Array(size).fill(-Infinity);
+  const source=new Int32Array(size);
+  rows.forEach(({readings,peak},i)=>{
+    let mask=0;
+    for(const j of readings.map((_,j)=>j).sort((a,b)=>readings[a]-readings[b])){
+      mask|=1<<j;
+      const d=peak.value-readings[j];
+      if(d>cost[mask]){cost[mask]=d;source[mask]=i;}
+    }
+  });
+  for(let bit=1;bit<size;bit*=2){
+    for(let a=1;a<size;a++){
+      if(cost[a|bit]>cost[a]){cost[a]=cost[a|bit];source[a]=source[a|bit];}
+    }
+  }
+  cost[0]=Infinity;
+  return {cost,source};
+}
+
+function study(settings){
+  const {speeds,width,height,load,areaRatio}=settings;
+  const valid=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+  if(!Array.isArray(speeds)||speeds.length!==8||![...speeds].every(x=>valid(x,.1,5))||
+    !Number.isInteger(width)||!valid(width,1,12)||!valid(height,.5,2)||
+    !valid(areaRatio,.5,2)||!valid(load,0,50000))throw new RangeError('Invalid rig or outage');
+  const structure=rig(settings),factor=-structure.perK[0];
+  const heat=speeds.map(v=>pulse(v,5,.45).heat);
+  const rows=scenarios({heat,before:[[0,1],[2,3],[4,5],[6,7]],lags:[.15,.4,1],gap:.7,slots:16,step:.4});
+  const {cost,source}=envelope(rows,16);
+  function audit(indices){
+    const mask=indices.reduce((a,i)=>a|(1<<i),0);
+    let worst=-Infinity,start,survivor;
+    for(let j=0;j<=16-width;j++){
+      const kept=mask&~(((1<<width)-1)<<j);
+      if(cost[kept]>worst){worst=cost[kept];start=j;survivor=kept;}
+    }
+    if(!survivor)return {indices,start,blind:true,error:null};
+    const row=rows[source[survivor]];
+    const kept=indices.filter(i=>survivor&(1<<i));
+    const best=kept.reduce((a,b)=>row.readings[a]>row.readings[b]?a:b);
+    const stresses=structure.coldMPa.map((x,i)=>x+row.peak.value*structure.perK[i]);
+    return {indices,start,blind:false,error:worst*factor,kept,best,row,stresses,
+      estimatedMPa:structure.coldMPa[0]-factor*row.readings[best]};
+  }
+  let optimal,blindCount=0,total=0;
+  for(let i=0;i<13;i++)for(let j=i+1;j<14;j++)
+    for(let k=j+1;k<15;k++)for(let l=k+1;l<16;l++){
+      total++;
+      const a=audit([i,j,k,l]);
+      if(a.blind)blindCount++;
+      else if(!optimal||a.error<optimal.error)optimal=a;
+    }
+  return {settings,structure,heat,cases:rows.length,total,blindCount,optimal,
+    uniform:audit([0,5,10,15]),legacy:audit([6,7,8,9])};
+}
+
+
+const el=id=>document.getElementById(id);
+let result;
+function update(){
+ try{
+  const cfg={...defaults};
+  for(const id of ['width','height','areaRatio'])cfg[id]=Number(el(id).value);
+  result=study(cfg);
+  const {optimal,uniform,legacy,structure:s}=result;
+  const a=result[el('mode').value], f=i=>(i*.4).toFixed(1);
+  el('count').textContent=cfg.width;
+  el('message').textContent=result.blindCount+' of 1,820 schedules can lose all readings. The outage planner keeps at least one.';
+  el('chart').innerHTML=[['Outage planner',optimal],['Uniform',uniform],['Day 010',legacy]].map(([name,z])=>name+'<strong>'+(z.blind?'No data':z.error.toFixed(3)+' MPa')+'</strong><i><div style="width:'+(z.blind?0:100*z.error/Math.max(uniform.error,legacy.error||0))+'%"></div></i>').join('');
+  el('path').innerHTML=a.indices.map(i=>'<span class="'+(i===a.best?'hot':'')+'">'+f(i)+'</span>').join('');
+  el('details').textContent='Outage covers '+f(a.start)+' to '+f(a.start+cfg.width-1)+' s, inclusive.';
+  el('peak').textContent=a.blind?'All four readings lost':'Missed '+a.error.toFixed(3)+' MPa';
+  const x=i=>48+i*35,base=-s.coldMPa[0],y=v=>230-22*v;
+  let grid='';
+  for(let j=0;j<=4;j++)grid+='<path d="M48 '+y(2*j)+'h525" stroke="#466377"/><text x="0" y="'+(y(2*j)+5)+'">'+(base-2*j*s.perK[0]).toFixed(1)+'</text>';
+  for(let j=0;j<=15;j+=3)grid+='<text x="'+x(j)+'" y="265" text-anchor="middle">'+f(j)+'s</text>';
+  grid+='<rect fill="#ffab6833" x="'+(x(a.start)-16)+'" y="20" width="'+(35*cfg.width-3)+'" height="210"/>';
+  if(!a.blind)grid+='<path d="M48 '+y(a.row.peak.value)+'h525" stroke="white" stroke-dasharray="6 5"/><polyline stroke="#62efcc" stroke-width="3" fill="none" points="'+a.row.readings.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>';
+  el('plot').innerHTML='<svg viewBox="0 0 610 280" fill="#cde2ed">'+grid+a.indices.map(i=>'<circle cx="'+x(i)+'" cy="'+(a.blind?230:y(a.row.readings[i]))+'" r="7" stroke="#10293b" fill="'+(a.kept?.includes(i)?'#62efcc':'#ffab68')+'"/>').join('')+'</svg>';
+  const points=s.mesh.nodes.map(([u,v,w])=>[265+140*u-75*v,184+24*u+45*v-75*w]);
+  el('rig').innerHTML='<svg viewBox="0 0 530 277">'+points.slice(0,4).map(([u,v],i)=>'<path d="M'+u+' '+v+'L'+points[4].join(' ')+'" stroke="'+(i?'#28768a':'#d66619')+'" stroke-width="'+(i?6:6*Math.sqrt(cfg.areaRatio))+'"/><text x="'+u+'" y="'+(v+19)+'">'+'ABCD'[i]+'</text>').join('')+'</svg>';
+  el('members').innerHTML=a.blind?'No stress estimate. Markers show times only.':'<table><tr><th>Leg</th><th>Cold MPa</th><th>Peak-time MPa</th></tr>'+a.stresses.map((v,i)=>'<tr><td>'+'ABCD'[i]+'</td><td>'+s.coldMPa[i].toFixed(3)+'</td><td>'+v.toFixed(3)+'</td></tr>').join('')+'</table>';
+  el('order').textContent=a.blind?'':a.row.order.join(' → ')+' · lag '+a.row.tau+' s · estimated A stress '+a.estimatedMPa.toFixed(3)+' MPa';
+  el('save').disabled=false;
+ }catch(e){el('message').textContent=e.message;el('save').disabled=true;}
+}
+for(const id of ['width','height','areaRatio','mode'])el(id).onchange=update;
+el('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+  a.download='truss.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+update();
+</script></html>

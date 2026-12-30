@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ThermoTruss Observatory</title><style>/*style*/</style>
+<header><b>ThermoTruss Observatory</b><small>STRUCTURAL MECHANICS / 011</small><button id="save">Export JSON</button></header>
+<main><small>DECEMBER FLAGSHIP &nbsp; / &nbsp; THERMAL TELEMETRY</small><h1>Can an outage hide peak compression?</h1>
+<p>Eight impacts heat leg A of a four-bar support. Choose four readings to estimate its peak compression across 7,560 simulated cases.</p>
+<section>
+<label>Outage slots <output id="count"></output><input id="width" type="range" min="1" max="12" value="4"></label>
+<label>Area of A<select id="areaRatio"><option value="1">200 mm²</option><option value=".5">100 mm²</option><option value="2">400 mm²</option></select></label>
+<label>Apex height<select id="height"><option value="1">1 m</option><option value=".5">0.5 m</option><option value="2">2 m</option></select></label>
+<label>Worst case for<select id="mode"><option value="optimal">Outage planner</option><option value="uniform">Uniform timing</option><option value="legacy">Day 010 plan</option></select></label>
+</section><div role="status" id="message">Computing schedules…</div>
+<div class="grid"><article class="scene"><small>LEG A · COMPRESSION MAGNITUDE / MPa</small><h2 id="peak"></h2><div id="plot"></div>
+<div class="legend"><span>● Kept estimate</span><span>● Lost</span><span>– – Model peak</span></div></article>
+<article><small>WORST UNDERESTIMATE</small><h2>Stress missed</h2><div id="chart"></div><small>SAMPLE TIMES AFTER LAST IMPACT · S</small><div class="path" id="path"></div><p id="details"></p></article></div>
+<div class="grid"><article><small>3D SUPPORT · UNDEFORMED PROJECTION</small><div id="rig"></div></article>
+<article><small>AT THE WITNESS CORE PEAK</small><div id="members"></div><p id="order"></p></article></div>
+<footer>10 kN downward · 0.4 s grid · Negative stress indicates compression · Synthetic thermal network · AI-assisted study, no design certification</footer></main>
+<script type="module">/*script*/</script></html>

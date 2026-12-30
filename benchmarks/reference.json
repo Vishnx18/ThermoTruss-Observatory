@@ -1,0 +1,15 @@
+{
+  "scenarios": 7560,
+  "schedules": 1820,
+  "windows": 13,
+  "blind": 13,
+  "indices": [
+    5,
+    7,
+    9,
+    11
+  ],
+  "optimal_MPa": 0.393273601346021,
+  "uniform_MPa": 0.6449973109620017,
+  "max_error_MPa": 4.9960036108132044e-15
+}
