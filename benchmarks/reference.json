@@ -11,5 +11,8 @@
   ],
   "optimal_MPa": 0.393273601346021,
   "uniform_MPa": 0.6449973109620017,
-  "max_error_MPa": 4.9960036108132044e-15
+  "max_error_MPa": 4.9960036108132044e-15,
+  "modal_cases": 27,
+  "max_Hz_error": 2.842170943040401e-14,
+  "relative_residual": 5.220464370534844e-16
 }

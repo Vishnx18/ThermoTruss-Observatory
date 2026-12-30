@@ -22,3 +22,7 @@ Open dist/index.html. Select Day 010 plan to see complete loss, then select Outa
 
 ## Limits
 Synthetic uniform eigenstrain in one member, fixed supports, ideal pins and quasi-static deformation. The thermal network is prescribed independently of section dimensions. No hardware measurements, buckling analysis or safety certification. AI-assisted implementation and documentation. Public inspection only, no additional reuse license granted.
+
+[Technical report](docs/Report.md) · [PDF](docs/Report.pdf) · [Theory](THEORY.md) · [Architecture](ARCHITECTURE.md) · [Verification](VALIDATION.md) · [Benchmark](BENCHMARKS.md)
+
+Free vibration uses the same mesh with a separate 50 kg payload. The default triplet is 120.601 Hz. Change the apex height to split it. Rebuild the PDF with python3 scripts/report.py using ReportLab 4.4.10.

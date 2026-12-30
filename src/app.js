@@ -8,6 +8,7 @@ function update(){
   result=study(cfg);
   const {optimal,uniform,legacy,structure:s}=result;
   const a=result[el('mode').value], f=i=>(i*.4).toFixed(1);
+  el('modes').textContent=s.modes.map(m=>m.hz.toFixed(2)+' Hz').join(' · ');
   el('count').textContent=cfg.width;
   el('message').textContent=result.blindCount+' of 1,820 schedules can lose all readings. The outage planner keeps at least one.';
   el('chart').innerHTML=[['Outage planner',optimal],['Uniform',uniform],['Day 010',legacy]].map(([name,z])=>name+'<strong>'+(z.blind?'No data':z.error.toFixed(3)+' MPa')+'</strong><i><div style="width:'+(z.blind?0:100*z.error/Math.max(uniform.error,legacy.error||0))+'%"></div></i>').join('');

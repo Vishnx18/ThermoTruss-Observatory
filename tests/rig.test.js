@@ -48,3 +48,11 @@ test('bundle controls and export',async()=>{
  fields.mode.value='legacy';fields.mode.onchange();assert.match(fields.peak.textContent,/lost/);
  fields.save.onclick();assert.equal(JSON.parse(await blob.text()).cases,7560);
 });
+test('symmetric modal triplet',()=>{
+ const mass=50+4*7850*.0002*Math.sqrt(3)/3;
+ for(const m of r.structure.modes)near(m.hz,Math.sqrt(4*4e7/(3*Math.sqrt(3)*mass))/(2*Math.PI));
+});
+test('asymmetric mode orthogonality',()=>{
+ const modes=rig({...s,areaRatio:2,height:.5}).modes;
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)near(modes[i].axis.reduce((v,x,k)=>v+x*modes[j].axis[k],0),Number(i===j));
+});

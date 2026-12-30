@@ -23,6 +23,7 @@ main{width:min(1120px,93%);margin:30px auto}h1,h2{letter-spacing:-.04em;margin:7
 <article><small>WORST UNDERESTIMATE</small><h2>Stress missed</h2><div id="chart"></div><small>SAMPLE TIMES AFTER LAST IMPACT · S</small><div class="path" id="path"></div><p id="details"></p></article></div>
 <div class="grid"><article><small>3D SUPPORT · UNDEFORMED PROJECTION</small><div id="rig"></div></article>
 <article><small>AT THE WITNESS CORE PEAK</small><div id="members"></div><p id="order"></p></article></div>
+<article><small>FREE VIBRATION · 50 kg PAYLOAD</small><h2 id="modes"></h2>Three apex modes · Linear unloaded stiffness · Change the height to split the frequencies.</article>
 <footer>10 kN downward · 0.4 s grid · Negative stress indicates compression · Synthetic thermal network · AI-assisted study, no design certification</footer></main>
 <script type="module">const defaults={"speeds":[0.7,3,1,2.5,0.9,2.9,1.2,2.2],"width":4,"load":10000,"areaRatio":1,"height":1};
 /** @typedef {{nodes:number[][],bars:number[][],materials:{E:number,area:number,yield:number}[],fixed:number[][],loads:number[][]}} Model */
@@ -300,7 +301,7 @@ function rig({height,load,areaRatio}){
     materials:[1,areaRatio].map(x=>({E,area:x*.0002,yield:250e6})),loads:[[4,0,0,-load]]};
   const cold=solve(mesh),{mat,b}=element(mesh,mesh.bars[0]);
   const unit=solve({...mesh,loads:[0,4].map((id,i)=>[id,...b.slice(3*i,3*i+3).map(x=>x*E*mat.area*alpha)])});
-  return {mesh,coldMPa:cold.members.map(x=>x.stress/1e6),
+  return {mesh,modes:modal(mesh),coldMPa:cold.members.map(x=>x.stress/1e6),
     perK:unit.members.map((x,i)=>(x.stress-(i===0?E*alpha:0))/1e6),
     apex:cold.displacement[4],apexPerK:unit.displacement[4],
     residualN:Math.max(unit.residual,cold.residual)};
@@ -365,6 +366,32 @@ function study(settings){
     uniform:audit([0,5,10,15]),legacy:audit([6,7,8,9])};
 }
 
+// Consistent translational mass with one fixed end per bar, plus payload.
+function modal(mesh){
+  const {K,free,elements}=assemble(mesh);
+  const mass=50+elements.reduce((s,e)=>s+7850*e.mat.area*e.length/3,0);
+  const ids=[0,1,2];
+  const A=free.map(i=>free.map(j=>(K[Math.min(i,j)].get(Math.max(i,j))||0)/mass));
+  const V=ids.map(i=>ids.map(j=>Number(i===j)));
+  for(let sweep=0;sweep<20;sweep++){
+    for(const [p,q] of [[0,1],[0,2],[1,2]]){
+      if(Math.abs(A[p][q])<1e-12*Math.max(A[p][p],A[q][q]))continue;
+      const angle=.5*Math.atan2(2*A[p][q],A[q][q]-A[p][p]);
+      const c=Math.cos(angle),s=Math.sin(angle);
+      function rotate(row){
+        const x=row[p],y=row[q];
+        row[p]=c*x-s*y;row[q]=s*x+c*y;
+      }
+      A.forEach(rotate);V.forEach(rotate);
+      for(const j of ids){
+        const x=A[p][j],y=A[q][j];
+        A[p][j]=c*x-s*y;A[q][j]=s*x+c*y;
+      }
+    }
+  }
+  return ids.map(i=>({hz:Math.sqrt(A[i][i])/(2*Math.PI),axis:V.map(row=>row[i])})).sort((x,y)=>x.hz-y.hz);
+}
+
 
 const el=id=>document.getElementById(id);
 let result;
@@ -375,6 +402,7 @@ function update(){
   result=study(cfg);
   const {optimal,uniform,legacy,structure:s}=result;
   const a=result[el('mode').value], f=i=>(i*.4).toFixed(1);
+  el('modes').textContent=s.modes.map(m=>m.hz.toFixed(2)+' Hz').join(' · ');
   el('count').textContent=cfg.width;
   el('message').textContent=result.blindCount+' of 1,820 schedules can lose all readings. The outage planner keeps at least one.';
   el('chart').innerHTML=[['Outage planner',optimal],['Uniform',uniform],['Day 010',legacy]].map(([name,z])=>name+'<strong>'+(z.blind?'No data':z.error.toFixed(3)+' MPa')+'</strong><i><div style="width:'+(z.blind?0:100*z.error/Math.max(uniform.error,legacy.error||0))+'%"></div></i>').join('');

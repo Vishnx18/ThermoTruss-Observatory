@@ -1,4 +1,4 @@
-import {solve,element} from './solver.js';
+import {solve,element,assemble} from './solver.js';
 import {pulse} from './impact.js';
 import {scenarios} from './thermal.js';
 
@@ -9,7 +9,7 @@ export function rig({height,load,areaRatio}){
     materials:[1,areaRatio].map(x=>({E,area:x*.0002,yield:250e6})),loads:[[4,0,0,-load]]};
   const cold=solve(mesh),{mat,b}=element(mesh,mesh.bars[0]);
   const unit=solve({...mesh,loads:[0,4].map((id,i)=>[id,...b.slice(3*i,3*i+3).map(x=>x*E*mat.area*alpha)])});
-  return {mesh,coldMPa:cold.members.map(x=>x.stress/1e6),
+  return {mesh,modes:modal(mesh),coldMPa:cold.members.map(x=>x.stress/1e6),
     perK:unit.members.map((x,i)=>(x.stress-(i===0?E*alpha:0))/1e6),
     apex:cold.displacement[4],apexPerK:unit.displacement[4],
     residualN:Math.max(unit.residual,cold.residual)};
@@ -72,4 +72,30 @@ export function study(settings){
     }
   return {settings,structure,heat,cases:rows.length,total,blindCount,optimal,
     uniform:audit([0,5,10,15]),legacy:audit([6,7,8,9])};
+}
+
+// Consistent translational mass with one fixed end per bar, plus payload.
+export function modal(mesh){
+  const {K,free,elements}=assemble(mesh);
+  const mass=50+elements.reduce((s,e)=>s+7850*e.mat.area*e.length/3,0);
+  const ids=[0,1,2];
+  const A=free.map(i=>free.map(j=>(K[Math.min(i,j)].get(Math.max(i,j))||0)/mass));
+  const V=ids.map(i=>ids.map(j=>Number(i===j)));
+  for(let sweep=0;sweep<20;sweep++){
+    for(const [p,q] of [[0,1],[0,2],[1,2]]){
+      if(Math.abs(A[p][q])<1e-12*Math.max(A[p][p],A[q][q]))continue;
+      const angle=.5*Math.atan2(2*A[p][q],A[q][q]-A[p][p]);
+      const c=Math.cos(angle),s=Math.sin(angle);
+      function rotate(row){
+        const x=row[p],y=row[q];
+        row[p]=c*x-s*y;row[q]=s*x+c*y;
+      }
+      A.forEach(rotate);V.forEach(rotate);
+      for(const j of ids){
+        const x=A[p][j],y=A[q][j];
+        A[p][j]=c*x-s*y;A[q][j]=s*x+c*y;
+      }
+    }
+  }
+  return ids.map(i=>({hz:Math.sqrt(A[i][i])/(2*Math.PI),axis:V.map(row=>row[i])})).sort((x,y)=>x.hz-y.hz);
 }

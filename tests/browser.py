@@ -22,6 +22,7 @@ with sync_playwright() as pw:
     p.set_viewport_size({'width':390,'height':844})
     p.select_option('#areaRatio','2')
     p.select_option('#height','2')
+    assert 'Hz' in p.inner_text('#modes')
     p.locator('#width').press('Home')
     with p.expect_download() as f:p.click('#save')
     data=json.loads(f.value.path().read_text())

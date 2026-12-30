@@ -1,5 +1,5 @@
 # Benchmark
-Run npm run bench for three warmups followed by 21 complete serial studies under Node 24.24.0. Linux AMD EPYC 9V74 recorded 56.716 ms median, 97.913 ms nearest-rank p95 and 257,528 KiB peak process RSS including runtime. No rendering or startup in timed calls. Host load and garbage collection affect timing.
+Run npm run bench for three warmups followed by 21 complete serial studies under Node 24.24.0. Linux AMD EPYC 9V74 recorded 56.443 ms median, 170.693 ms nearest-rank p95 and 257,204 KiB peak process RSS including runtime. No rendering or startup in timed calls. Host load and garbage collection affect timing.
 
 Method | Slots | Worst compression underestimate
 ---|---|---

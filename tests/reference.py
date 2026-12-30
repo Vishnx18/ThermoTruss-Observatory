@@ -66,4 +66,21 @@ blind=sum(not np.isfinite(x) for x,_ in scores)
 assert blind==r['blindCount'] and r['legacy']['blind']
 err=max(abs(best-r['optimal']['error']),abs(best-score(r['optimal']['indices'])),abs(baseline-r['uniform']['error']))
 assert err<1e-10
-print(json.dumps(dict(scenarios=len(P),schedules=len(scores),windows=13,blind=blind,indices=ids,optimal_MPa=best,uniform_MPa=baseline,max_error_MPa=err),indent=2))
+from scipy.linalg import eigh
+js="""import {rig} from './src/heat.js';
+console.log(JSON.stringify([.5,1,2].flatMap(height=>[.5,1,2].map(areaRatio=>rig({height,areaRatio,load:10000})))));"""
+rigs=json.loads(subprocess.check_output(['node','--input-type=module','-e',js]))
+modal_error=residual=0.
+for (h,a),rig in zip(itertools.product([.5,1,2],repeat=2),rigs):
+    length=np.sqrt(2+h*h)
+    n=N*np.sqrt(3)*[1,1,h]/length
+    areas=.0002*np.array([a,1,1,1])
+    stiffness=n.T@np.diag(2e11*areas/length)@n
+    mass=np.eye(3)*(50+7850*areas.sum()*length/3)
+    freq=np.sqrt(eigh(stiffness,mass,eigvals_only=True))/(2*np.pi)
+    for mode,ref in zip(rig['modes'],freq):
+        u=np.array(mode['axis'])
+        modal_error=max(modal_error,abs(mode['hz']-ref))
+        residual=max(residual,np.linalg.norm(stiffness@u-(2*np.pi*mode['hz'])**2*mass@u)/np.linalg.norm(stiffness@u))
+assert modal_error<1e-8 and residual<1e-9
+print(json.dumps(dict(scenarios=len(P),schedules=len(scores),windows=13,blind=blind,indices=ids,optimal_MPa=best,uniform_MPa=baseline,max_error_MPa=err,modal_cases=27,max_Hz_error=modal_error,relative_residual=residual),indent=2))
