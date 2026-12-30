@@ -26,3 +26,5 @@ Synthetic uniform eigenstrain in one member, fixed supports, ideal pins and quas
 [Technical report](docs/Report.md) · [PDF](docs/Report.pdf) · [Theory](THEORY.md) · [Architecture](ARCHITECTURE.md) · [Verification](VALIDATION.md) · [Benchmark](BENCHMARKS.md)
 
 Free vibration uses the same mesh with a separate 50 kg payload. The default triplet is 120.601 Hz. Change the apex height to split it. Rebuild the PDF with python3 scripts/report.py using ReportLab 4.4.10.
+
+[Deployed source](https://github.com/Vishnx18/ThermoTruss-Observatory/commit/0ab117998f4e359e8099870461909a7028365f4d) · [Learning plan](LEARN.md) · [Interview](INTERVIEW.md)
